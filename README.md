@@ -1,10 +1,22 @@
 # One Brand. One Menu. Hundreds of Outlets. Different Rules.
 
-> An independent backend MVP inspired by Delivery Hero’s [restaurant-chain catalog challenge](https://deliveryhero.jobs/blog/were-building-the-worlds-greatest-food-catalog/). It explores the engineering problem, not Delivery Hero’s production system.
+> An independent backend MVP inspired by Delivery Hero’s [restaurant-chain catalog challenge](https://deliveryhero.jobs/blog/were-building-the-worlds-greatest-food-catalog/).
 
 Picture a burger chain with one central menu and hundreds of outlets. A customer should see one correct menu for their outlet, even when that outlet has a local price, a different opening schedule, or a temporarily unavailable item.
 
 The difficult part is not storing a Burger. It is changing the chain’s Burger without erasing the decisions an individual outlet has made—and then reliably carrying that change across independent services.
+
+## Watch the system work
+
+| Recording | What it shows | Run it yourself |
+| --- | --- | --- |
+| [01 — Shared Catalog and Outlet Overrides](<Demo%20Recordings/demo_happy_path.mp4>) | A shared catalog update reaches three outlets without overwriting a local price or availability decision. | `.\scripts\demo-happy-path.ps1 -Auto` |
+| [02 — Failure Recovery and Event Consistency](<Demo%20Recordings/demo_outage_recovery.mp4>) | Redis fallback, Kafka/outbox recovery, duplicate delivery, stale-event rejection, and read-model readiness. | `.\scripts\demo-failure-scenarios.ps1 -Auto` |
+| [03 — Composed Menus and Modifiers](<Demo%20Recordings/demo_composed_menu_happy_path.mp4>) | A bounded nested menu, modifiers, bundle replacement, and asynchronous propagation. | `.\scripts\demo-composed-menu.ps1 -Auto` |
+| [04 — Catalog Validation and Eligibility Cascades](<Demo%20Recordings/demo_composed_menu_non_happy_path.mp4>) | Rejected invalid graph changes and customer-facing effects of child availability, visibility, and archival. | `.\scripts\demo-composed-menu-non-happy-path.ps1 -Auto` |
+
+The first two recordings are the fastest route through the core business and
+reliability story. The latter two cover composed-menu behavior in more depth.
 
 ## Start here: see it work in about 15 minutes
 
