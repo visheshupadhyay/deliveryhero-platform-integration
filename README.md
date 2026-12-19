@@ -99,9 +99,9 @@ These are the failure modes that shaped the design. Each is backed by implementa
 
 **Decision.** The Catalog transaction persists the business change and its outbox record together. A scheduled worker claims pending records and sends them to Kafka later. On delivery failure, the record is retried with backoff; after the configured retry limit it moves to a DLQ state for investigation or controlled replay.
 
-**Trade-off.** This is delivery intent with at-least-once semantics, not end-to-end exactly-once processing. Consumers must tolerate duplicates.
+This is delivery intent with at-least-once semantics, not end-to-end exactly-once processing. Consumers must tolerate duplicates.
 
-**Evidence.** [outbox writer](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/application/CatalogEventOutboxWriter.java), [delivery service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/delivery/OutboxDeliveryService.java), [replay service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/application/OutboxEventReplayService.java), and [delivery tests](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/event/delivery/OutboxDeliveryServiceTest.java).
+Relevant implementation and tests: [outbox writer](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/application/CatalogEventOutboxWriter.java), [delivery service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/delivery/OutboxDeliveryService.java), [replay service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/event/application/OutboxEventReplayService.java), and [delivery tests](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/event/delivery/OutboxDeliveryServiceTest.java).
 
 ### Kafka delivers a message twice—or late
 
@@ -109,9 +109,9 @@ These are the failure modes that shaped the design. Each is backed by implementa
 
 **Decision.** Effective Menu records processed event IDs and stores the last applied Catalog version beside each item in the outlet snapshot. A duplicate is ignored. A stale event is recorded as handled but cannot replace newer state or evict the newer cache entry.
 
-**Trade-off.** Processing history and per-item version metadata add storage and code-path complexity, but make at-least-once delivery safe for the materialized read model.
+Processing history and per-item version metadata add storage and code-path complexity, but make at-least-once delivery safe for the materialized read model.
 
-**Evidence.** [event handler](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/application/DefaultMenuItemChangedEventHandler.java), [processed-event persistence](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/persistence/ProcessedEventPersistenceAdapter.java), and [handler tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/catalog/event/application/DefaultMenuItemChangedEventHandlerTest.java).
+Relevant implementation and tests: [event handler](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/application/DefaultMenuItemChangedEventHandler.java), [processed-event persistence](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/persistence/ProcessedEventPersistenceAdapter.java), and [handler tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/catalog/event/application/DefaultMenuItemChangedEventHandlerTest.java).
 
 ### Redis disappears during customer traffic
 
@@ -119,9 +119,9 @@ These are the failure modes that shaped the design. Each is backed by implementa
 
 **Decision.** The customer read path is cache-aside. Cache read, write, eviction, and malformed-JSON failures are measured and logged; the service falls back to its durable PostgreSQL snapshot. A short-lived Redis lock reduces duplicate database work when many requests miss the same key.
 
-**Trade-off.** A Redis outage increases database load and latency. It preserves response semantics only while the effective snapshot exists in PostgreSQL.
+A Redis outage increases database load and latency. It preserves response semantics only while the effective snapshot exists in PostgreSQL.
 
-**Evidence.** [cache implementation](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/snapshot/cache/EffectiveMenuCache.java), [snapshot service](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/snapshot/application/EffectiveMenuSnapshotService.java), and [Redis integration tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/snapshot/cache/EffectiveMenuCacheRedisIntegrationTest.java).
+Relevant implementation and tests: [cache implementation](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/snapshot/cache/EffectiveMenuCache.java), [snapshot service](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/snapshot/application/EffectiveMenuSnapshotService.java), and [Redis integration tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/snapshot/cache/EffectiveMenuCacheRedisIntegrationTest.java).
 
 ### Two administrators edit the same item
 
@@ -129,9 +129,9 @@ These are the failure modes that shaped the design. Each is backed by implementa
 
 **Decision.** Catalog commands carry an expected version. A stale version is rejected instead of silently overwriting the newer aggregate. Sparse update fields mean an administrator changes only the values they supplied.
 
-**Trade-off.** Clients must read and send the current version, and users occasionally need to refresh before retrying their change.
+Clients must read and send the current version, and users occasionally need to refresh before retrying their change.
 
-**Evidence.** [Catalog update flow](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/application/MenuItemService.java) and [service tests](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/application/MenuItemServiceTest.java).
+Relevant implementation and tests: [Catalog update flow](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/application/MenuItemService.java) and [service tests](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/application/MenuItemServiceTest.java).
 
 ### A new outlet becomes visible with no menu
 
@@ -139,15 +139,15 @@ These are the failure modes that shaped the design. Each is backed by implementa
 
 **Decision.** Outlet activation assembles the complete initial menu, changes the outlet to `ACTIVE`, and persists an `OUTLET_MENU_INITIALIZED` outbox event in one transaction. Repeating activation is harmless and does not create a second onboarding event. Effective Menu routes that complete event to a dedicated initialization handler.
 
-**Trade-off.** Onboarding requires an initial full snapshot; later item changes remain smaller, sparse events.
+Onboarding requires an initial full snapshot; later item changes remain smaller, sparse events.
 
-**Evidence.** [Catalog activation transaction](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/application/OutletService.java), [rollback test](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/application/OutletActivationRollbackIntegrationTest.java), [Kafka routing](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/infrastructure/MenuItemChangedKafkaConsumer.java), and [initialization handler tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/catalog/event/application/DefaultOutletMenuInitializedEventHandlerTest.java).
+Relevant implementation and tests: [Catalog activation transaction](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/application/OutletService.java), [rollback test](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/test/java/com/vishesh/foodcatalog/catalog/application/OutletActivationRollbackIntegrationTest.java), [Kafka routing](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/main/java/com/vishesh/effectivemenu/catalog/event/infrastructure/MenuItemChangedKafkaConsumer.java), and [initialization handler tests](https://github.com/visheshupadhyay/effective-menu-service/blob/main/src/test/java/com/vishesh/effectivemenu/catalog/event/application/DefaultOutletMenuInitializedEventHandlerTest.java).
 
 ### Detecting drift rather than pretending it cannot happen
 
 The Catalog reconciliation endpoint compares expected Catalog state with the Effective Menu state and reports a missing snapshot, stale snapshot, field mismatch, or match. It is a diagnostic, not an automatic repair mechanism.
 
-**Evidence.** [reconciliation service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/reconciliation/ReconciliationService.java) and the executable [smoke test](scripts/reconciliation-smoke-test.ps1).
+Relevant implementation and tests: [reconciliation service](https://github.com/visheshupadhyay/global-food-catalog-platform/blob/main/src/main/java/com/vishesh/foodcatalog/catalog/reconciliation/ReconciliationService.java) and the executable [smoke test](scripts/reconciliation-smoke-test.ps1).
 
 ## Engineering experiments: what the numbers actually say
 
